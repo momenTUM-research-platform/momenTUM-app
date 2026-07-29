@@ -88,11 +88,28 @@ export class StorageService {
    * @param response The response to be saved.
    * @returns A Promise that resolves when the response is stored.
    */
-  async saveResponse(response: Response) {
+
+  // async saveResponse(response: Response) {
+  //   const key = this.keys.responses;
+  //   const responses = await this.nStorage.get(key);
+  //   responses.push(response);
+  //   return await this.nStorage.set(key, responses);
+  // }
+
+  async saveResponse(response: Response): Promise<void> {
+
     const key = this.keys.responses;
-    const responses = await this.nStorage.get(key);
+    const storedResponses = await this.nStorage.get(key);
+    const responses: Response[] = Array.isArray(storedResponses)
+  
+      ? storedResponses
+  
+      : [];
+  
     responses.push(response);
-    return await this.nStorage.set(key, responses);
+  
+    await this.nStorage.set(key, responses);
+  
   }
 
   /**
@@ -245,10 +262,21 @@ export class StorageService {
    *
    * @returns An array containing all the pending responses.
    */
-  async getPendingResponses() {
+  // async getPendingResponses() {
+  //   const key = this.keys.responses;
+  //   const responses: Response[] = await this.nStorage.get(key);
+  //   return responses;
+  // }
+
+  async getPendingResponses(): Promise<Response[]> {
     const key = this.keys.responses;
-    const responses: Response[] = await this.nStorage.get(key);
-    return responses;
+    const responses = await this.nStorage.get(key);
+    return Array.isArray(responses) ? responses : [];
+  }
+
+  async setPendingResponses(responses: Response[]): Promise<void> {
+    const key = this.keys.responses;
+    await this.nStorage.set(key, responses);
   }
 
   /**

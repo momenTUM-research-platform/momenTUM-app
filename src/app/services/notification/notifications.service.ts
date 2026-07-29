@@ -33,7 +33,7 @@ export class NotificationsService {
     private router: Router,
     private ngZone: NgZone
   ) {
-    this.initialize();
+    // this.initialize();
 
     LocalNotifications.addListener('localNotificationReceived', () => {
       this.ngZone.run(() => {

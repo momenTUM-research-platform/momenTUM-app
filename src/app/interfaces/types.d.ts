@@ -61,6 +61,7 @@ interface Response {
   response_time_in_ms: number;
   alert_time: string;
   data: SurveyResponse | PvtResponse;
+  data_type?: 'survey_response' | 'pvt_response';
 }
 
 interface SurveyResponse {

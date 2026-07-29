@@ -295,7 +295,25 @@ private isExpiredNow(t: Task, nowMs: number): boolean {
 
   /** Internal prereq-unlock check */
   private checkUnlocked(task: Task, list: Task[]): boolean {
-    const done = new Set(list.filter(t => t.completed).map(t => t.uuid));
-    return (task.unlock_after ?? []).every(pr => done.has(pr));
+    const done = new Set(
+      list
+        .filter(t => t.completed)
+        .map(t => t.uuid)
+    );
+  
+    const requirements = task.unlock_after ?? [];
+    const unlocked = requirements.every(pr => done.has(pr));
+  
+    if (requirements.length) {
+      console.log('[Unlock]', {
+        taskId: task.task_id,
+        moduleId: task.uuid,
+        requirements,
+        completedModules: [...done],
+        unlocked,
+      });
+    }
+  
+    return unlocked;
   }
 }

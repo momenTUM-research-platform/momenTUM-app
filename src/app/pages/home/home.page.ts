@@ -15,8 +15,9 @@ import { NotificationsService } from '../../services/notification/notifications.
 import { StorageService } from '../../services/storage/storage.service';
 import { TranslateService } from '@ngx-translate/core';
 
-import { Task } from 'src/app/interfaces/types';
+import { Response, Task } from 'src/app/interfaces/types';
 import { Study } from 'src/app/interfaces/study';
+
 
 @Component({
   selector: 'app-home',
@@ -96,6 +97,34 @@ export class HomePage implements OnInit {
     console.log('Scheduled test notification at', at);
   }
 
+  public async testResponseStorage(): Promise<void> {
+    const testResponse: Response = {
+      module_index: 0,
+      module_name: 'storage-test',
+      response_time: new Date().toISOString(),
+      response_time_in_ms: Date.now(),
+      alert_time: new Date().toISOString(),
+      data: {},
+    };
+  
+    try {
+  
+      await this.storageService.saveResponse(testResponse);
+  
+      const saved = await this.storageService.getPendingResponses();
+  
+      console.log('[TEST] Successfully saved response');
+  
+      console.log('[TEST] Pending responses:', saved);
+  
+    } catch (error) {
+  
+      console.error('[TEST] Failed to save response:', error);
+  
+    }
+  
+  }
+
   async ionViewWillEnter(): Promise<void> {
     if (Capacitor.getPlatform() !== 'web') {
       try {
@@ -106,6 +135,14 @@ export class HomePage implements OnInit {
     }
 
     await this.initialize();
+
+    if (this.enrolled) {
+      try {
+        await this.surveyDataService.uploadPendingData('response');
+      } catch (error) {
+        console.warn('[HomePage] Pending response retry failed', error);
+      }
+    }
 
     await this.notificationsService.setNext30Notifications();
 

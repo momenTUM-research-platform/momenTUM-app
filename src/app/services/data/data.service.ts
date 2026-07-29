@@ -4,7 +4,6 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';      
 import { lastValueFrom } from 'rxjs';                  
 import { Platform } from '@ionic/angular';
-
 import { StorageService } from '../storage/storage.service';
 import { Log, Response } from 'src/app/interfaces/types';
 import { Study } from 'src/app/interfaces/study';
@@ -56,11 +55,18 @@ export class DataService {
     form.append('response_time_in_ms', String(response.response_time_in_ms));
     form.append('alert_time', response.alert_time);
     form.append('platform', this.platform.platforms()[0]);
-
+  
     try {
-      this.postToServer(form, 'response');
-    } catch {
-      this.storage.saveResponse(response);
+      await this.postToServer(form, 'response');
+    } catch (error) {
+      console.warn(
+        '[DataService] Response upload failed; saving locally',
+        error
+      );
+      await this.storage.saveResponse({
+        ...response,
+        data_type: type,
+      });
     }
   }
 
@@ -70,9 +76,13 @@ export class DataService {
    */
   async sendLog(log: Log): Promise<void> {
     try {
-      this.postToServer(log, 'log');
-    } catch {
-      this.storage.saveLog(log);
+      await this.postToServer(log, 'log');
+    } catch (error) {
+      console.warn(
+        '[DataService] Log upload failed; saving locally',
+        error
+      );
+      await this.storage.saveLog(log);
     }
   }
 
@@ -81,28 +91,90 @@ export class DataService {
    * If a POST succeeds, it simply keeps going (old items remain until manual clear).
    */
   async uploadPendingData(dataType: 'log' | 'response'): Promise<void> {
-    const pending =
-      dataType === 'response'
-        ? await this.storage.getPendingResponses()
-        : await this.storage.getPendingLogs();
-
-    for (const item of pending) {
-      this.postToServer(item, dataType);
+    if (dataType === 'log') {
+      const pendingLogs = await this.storage.getPendingLogs();
+  
+      for (const log of pendingLogs ?? []) {
+        await this.postToServer(log, 'log');
+      }
+  
+      return;
     }
+  
+    const pendingResponses = await this.storage.getPendingResponses();
+    const failedResponses: Response[] = [];
+  
+    for (const response of pendingResponses) {
+      try {
+        const study = await this.storage.getStudy();
+  
+        const form = new FormData();
+        form.append(
+          'data_type',
+          response.data_type ?? 'survey_response'
+        );
+        form.append('user_id', await this.storage.getUuid());
+        form.append('study_id', study.properties.study_id);
+        form.append('module_index', String(response.module_index));
+        form.append(
+          'module_id',
+          study.modules[response.module_index].id
+        );
+        form.append(
+          'module_name',
+          study.modules[response.module_index].name
+        );
+        form.append('responses', JSON.stringify(response.data));
+        form.append('response_time', response.response_time);
+        form.append(
+          'response_time_in_ms',
+          String(response.response_time_in_ms)
+        );
+        form.append('alert_time', response.alert_time);
+        form.append('platform', this.platform.platforms()[0]);
+  
+        await this.postToServer(form, 'response');
+        } catch (error: any) {
+          console.warn(
+            '[DataService] Pending response upload failed'
+          );
+          console.warn(
+            '[DataService] error message: ' + String(error?.message)
+          );
+          console.warn(
+            '[DataService] HTTP status: ' + String(error?.status)
+          );
+          console.warn(
+            '[DataService] status text: ' + String(error?.statusText)
+          );
+          console.warn(
+            '[DataService] URL: ' + String(error?.url)
+          );
+          console.warn(
+            '[DataService] server error: ' + JSON.stringify(error?.error)
+          );
+        
+          failedResponses.push(response);
+        }
+    }
+  
+    await this.storage.setPendingResponses(failedResponses);
   }
 
   /**
    * Internal POST helper: sends data to `<post_url>/<type>`.
    * Returns void; errors will be caught by callers.
    */
-  private postToServer(data: any, type: 'log' | 'response'): void {
-    this.storage.getStudy().then(study => {
-      const base = study.properties.post_url.replace(/\/+$/, '');
-      const url = `${base}/${type}`;
-      this.httpClient.post(url, data).subscribe({
-        next: () => {},
-        error: () => { throw new Error('PostFailed'); }
-      });
-    });
+  private async postToServer(
+    data: any,
+    type: 'log' | 'response'
+  ): Promise<void> {
+    const study = await this.storage.getStudy();
+    if (!study) {
+      throw new Error('NoStudyFound');
+    }
+    const base = study.properties.post_url.replace(/\/+$/, '');
+    const url = `${base}/${type}`;
+    await lastValueFrom(this.httpClient.post(url, data));
   }
 }

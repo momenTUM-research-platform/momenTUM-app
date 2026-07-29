@@ -11,6 +11,15 @@
 
 <ion-content class="ion-no-padding">
   <!-- Displayed if user is not enrolled in a study -->
+
+  <ion-button
+    expand="block"
+    color="warning"
+    (click)="testResponseStorage()"
+    >
+      Test response storage
+  </ion-button>
+
   <div
     *ngIf="showLogin"
     style="display: flex; justify-content: center"
