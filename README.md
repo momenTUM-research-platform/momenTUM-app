@@ -1,177 +1,152 @@
-# momenTUM
+# momenTUM Mobile Application
 
-The purpose of this document is to give the respective reader an overview of the general idea and implementation of the momenTUM mobile application and how it is built.
+momenTUM is an open-source mobile application for ecological momentary assessment (EMA) studies, developed at the Technical University of Munich. It is available for Android and iOS.
 
-**momenTUM** is a cross-platform mobile application for collecting and monitoring intervention studies. It is licensed under the [GNU General Public License v3.0](https://choosealicense.com/licenses/gpl-3.0/).
+The app uses structured JSON study specifications to configure questionnaires, assessment tasks, and scheduling without requiring a separate application build for each study. It is part of the [momenTUM research platform](https://github.com/momenTUM-research-platform), alongside the Study Designer, backend services, and researcher dashboard.
 
-It supports:
+## Features
 
-- A diverse range of elements, including slider, text input, date/time, audio, video, image, and more, with support for branching logic.
-- Flexible module scheduling, to deliver surveys and/or interventions to participants at random or fixed intervals.
-- Participant randomisation into distinct conditions with different modules and scheduling.
-- Study registration via scanning a QR code or directly entering protocol URL.
-- Dynamic feedback charts to track participant progress on specific variables.
-- Distributed architecture, such that study protocols and data can be stored on your own server.
+- Study enrollment using QR codes, enrollment links, or study identifiers
+- Dynamic rendering of survey modules, including text, numeric, date/time, slider, multiple-choice, media, and photo questions
+- Conditional question visibility and required responses
+- Absolute and enrollment-relative schedules, repeated assessments, randomized notification windows, and response timeouts
+- Psychomotor vigilance task (PVT) modules
+- Participant-facing progress visualizations
+- Local storage and synchronization of responses with the study backend
+- Activity tracking for enrollment, task interactions, submissions, and notifications
+- Recovery of previous study progress using a participant identifier, for supported study configurations
 
-#### Technologies used for implementation:
+Studies and their associated data are managed through the momenTUM backend. The mobile app retrieves study specifications, schedules assessment tasks, and sends completed responses and activity records to the configured server.
 
-- [Ionic](https://ionicframework.com/) - Cross-platform mobile app development
-- [node.js](https://nodejs.org/en/) - Cross-platform JavaScript run-time environment
-- [Chart.js](Chart.js) - Open source HTML5 charts
+## Technology
 
-## Requirements Analysis
+- Angular 16
+- Ionic 7
+- Capacitor 8
+- TypeScript
+- Chart.js
 
-### User requirements
+Native Android and iOS projects are included in this repository.
 
-- A student/subject will have the option to use the reaction-time test.
-- A student/subject will have the option to see draft studies that they did not submit yet.
-- A student/subject will have access to see already submitted studies.
-- A student/subject can have access to see all the surveys in the study.
+## Development
 
-### System requirements
+### Prerequisites
 
-- A student/subject can view new and upcoming studies or already submitted/ongoing studies.
-- A student/subject has the option withdraw from the study
-- A student/subject can choose notification preferences.
+- Node.js and npm
+- Ionic CLI
+- Android Studio and Android SDK for Android development
+- macOS and Xcode for iOS development
 
-## Usecase Diagram
+### Installation
 
-<img src="https://i.postimg.cc/rmxzt3GF/Use-case.png" height="300">
+```bash
+git clone https://github.com/momenTUM-research-platform/momenTUM-app.git
+cd momenTUM-app
+npm ci
+```
 
-## Citation
+Install the Ionic CLI if needed:
 
-If you use schema in your own research, please cite the following:
+```bash
+npm install -g @ionic/cli
+```
 
-> Shatte, A. B. R., & Teague, S. J. (2020). schema: An open-source, distributed mobile platform for deploying mHealth research tools and interventions. BMC Medical Research Methodology, 20(1), 1-12. Retrieved from [https://bmcmedresmethodol.biomedcentral.com/articles/10.1186/s12874-020-00973-5](https://bmcmedresmethodol.biomedcentral.com/articles/10.1186/s12874-020-00973-5)
+### Run locally
 
-> Shatte, A. B. R., & Teague, S. J. (2019, June 12). schema (Version 1.0). Zenodo. http://doi.org/10.5281/zenodo.3243918
+Start the application in a browser:
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.3243918.svg)](https://doi.org/10.5281/zenodo.3243918)
+```bash
+ionic serve
+```
 
-# Development
-
-For a more detailed tutorial on how to develop Ionic projects visit:
-
->https://ionicframework.com/docs
-
-## Set up local project
-
-Navigate to the destination of your project and clone the GitHub repository:
-
-      cd /full/path/to/your/destination
-      git clone https://github.com/TUMChronobiology/momenTUM-app.git
-      cd momenTUM-app
-
-[Install node and npm](https://nodejs.org/en/download/) or check whether they are installed:
-
-      node -v
-      npm -v
-
-Install global npm packages:
-
-      npm i -g @ionic/cli @angular/cli native-run cordova-res
-
-Navigate to the momenTUM-app folder and install the dependencies:
-
-      cd /path/to/momenTUM-app
-      npm i
-
-## Build and run project
-
-### Run in web browser
-
-Run a development server with live-reload in your browser:
-
-      ionic serve
-
-### Build and run on iOS emulator
-Notice: iOS apps can only be developed on macOS with Xcode installed.
-
-Download Xcode:
->https://developer.apple.com/xcode/.
-
-Once Xcode is installed, make sure the command-line tools are selected for use:
-
-      xcode-select --install
-
-Create an iOS emulator:
-> 1. Open Xcode.
-> 2. Navigate to Window » Devices and Simulators.
-> 3. Create a new simulator, if it doesn't already exist.
-
-Generate a native project:
-
-      ionic cap add ios
-
-Open in Xcode:
-
-      ionic cap open ios
-
-Sign the App:
->1. Click on the Project root.
->2. under the Signing section, ensure Automatically manage signing is enabled.
->3. Then, select a Development Team.
-
-You can now close Xcode and build & run the App on iOS with live-reload:
-
-      ionic cap copy ios
-      ionic cap run ios -l
-
-For debugging, you can use the Safari Browser:
-> 1. Open Safari
-> 2. Navigate to Develop >> _name_of_emulator_ >> localhost
-
-Alternatively, you can run the native iOS Project in Xcode.
+A running backend with a valid study specification is required to test the complete enrollment and data collection workflow.
 
 ### Android
 
-Install [Android Studio](https://developer.android.com/studio/install):
->https://developer.android.com/studio/install
+Open the existing Android project:
 
-Install the Android SDK by opening Android Studio. It will lead you through the installation.
-Open ~/.bashrc, ~/.bash_profile, or similar bash startup scripts and add the following lines:
-
-      export ANDROID_SDK_ROOT=/Path/to/android/sdk
-      # avdmanager, sdkmanager
-      export PATH=$PATH:$ANDROID_SDK_ROOT/tools/bin
-      # adb, logcat
-      export PATH=$PATH:$ANDROID_SDK_ROOT/platform-tools
-      # emulator
-      export PATH=$PATH:$ANDROID_SDK_ROOT/emulator
-
-In Android Studio, open the _Virtual Device Manager_ and create a _Virtual Device_. Run the Device and keep the emulator running.
-Generate the android native project by running the following inside of the momenTUM-app directory:
-
-      ionic cap add android
-
-Build the web assets and copy them into the native project:
-
-      ionic cap copy android
-
-Run the app with live-reload:
-
-      ionic cap run android -l
-
-For debugging, open [chrome://inspect](chrome://inspect) with the Chrome Web Browser.
-
-Alternatively, you can run the native Android Project in Android Studio.
-
-# Testing
-
-For testing, run the following command.
-
-    ng test
-
-For a code-coverage report:
-
-    ng test --no-watch --code-coverage
-
-## End-to-end testing
-
-Cypress is used for E2E-Testing, which simulates a user interacting with the app. To run, start the app in the browser and then start cypress. A new cypress window will open.
-
+```bash
+ionic build
+npx cap sync android
+npx cap open android
 ```
+
+Build and run the application using Android Studio, or run it on a connected device or emulator:
+
+```bash
+npx cap run android
+```
+
+Android Studio and the Android SDK must be installed and configured.
+
+### iOS
+
+On macOS with Xcode installed:
+
+```bash
+ionic build
+npx cap sync ios
+npx cap open ios
+```
+
+Select a development team in Xcode and run the application on a simulator or physical device.
+
+The `android/` and `ios/` directories are already part of the repository. There is no need to run `cap add` when setting up a fresh clone.
+
+## Testing
+
+Run Angular unit tests:
+
+```bash
+npm test
+```
+
+Run tests with code coverage:
+
+```bash
+npm test -- --watch=false --code-coverage
+```
+
+Run linting:
+
+```bash
+npm run lint
+```
+
+For Cypress end-to-end testing, start the development server and open Cypress in another terminal:
+
+```bash
 ionic serve
+```
+
+```bash
 npm run cypress
 ```
 
+Native functionality, including notifications, camera access, and local storage, should also be tested on Android or iOS devices.
+
+## Related repositories
+
+The [momenTUM GitHub organization](https://github.com/momenTUM-research-platform) contains the other platform components, including the Study Designer, researcher dashboard, backend, and deployment configuration.
+
+## Software authors
+
+Nataliia Petliak, Blen Assefa, Constantin Goeldel, and Marco Ma.
+
+## Scientific contributors
+
+Anna Biller, Lorna Caddick, Raahat Manrai, Daniel Smith, Duncan Swiffen, and Manuel Spitschan contributed to the broader research project.
+
+## Attribution
+
+The momenTUM mobile application builds upon [Schema](https://doi.org/10.1186/s12874-020-00973-5), an open-source platform developed by Adrian B. R. Shatte and Samantha J. Teague.
+
+Shatte, A. B. R., & Teague, S. J. (2020). Schema: An open-source, distributed mobile platform for deploying mHealth research tools and interventions. *BMC Medical Research Methodology, 20*, 91. https://doi.org/10.1186/s12874-020-00973-5
+
+## Citation
+
+See [`CITATION.cff`](CITATION.cff) for software citation metadata.
+
+## License
+
+This repository is licensed under the GNU General Public License v3.0. See [`LICENSE`](LICENSE).

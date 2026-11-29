@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use momenTUM, please cite this software."
+type: software
+title: "momenTUM Mobile Application"
+authors:
+  - family-names: Petliak
+    given-names: Nataliia
+  - family-names: Assefa
+    given-names: Blen
+  - family-names: Goeldel
+    given-names: Constantin
+  - family-names: Ma
+    given-names: Marco
+repository-code: "https://github.com/momenTUM-research-platform/momenTUM-app"
+url: "https://github.com/momenTUM-research-platform/momenTUM-app"
+keywords:
+  - ecological momentary assessment
+  - EMA
+  - mobile health
+  - research software
