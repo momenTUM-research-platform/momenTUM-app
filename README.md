@@ -131,11 +131,11 @@ The [momenTUM GitHub organization](https://github.com/momenTUM-research-platform
 
 ## Software authors
 
-Nataliia Petliak, Blen Assefa, Constantin Goeldel, and Marco Ma.
+Nataliia Petliak, Blen Assefa, Constantin Goeldel, Marco Ma, and Manuel Spitschan.
 
 ## Scientific contributors
 
-Anna Biller, Lorna Caddick, Raahat Manrai, Daniel Smith, Duncan Swiffen, and Manuel Spitschan contributed to the broader research project.
+Anna Biller, Lorna Caddick, Raahat Manrai, Daniel Smith, and Duncan Swiffen contributed to the broader research project.
 
 ## Attribution
 

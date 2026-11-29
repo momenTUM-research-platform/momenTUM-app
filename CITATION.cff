@@ -11,6 +11,8 @@ authors:
     given-names: Constantin
   - family-names: Ma
     given-names: Marco
+  - family-names: Spitschan
+    given-names: Manuel
 repository-code: "https://github.com/momenTUM-research-platform/momenTUM-app"
 url: "https://github.com/momenTUM-research-platform/momenTUM-app"
 keywords:
