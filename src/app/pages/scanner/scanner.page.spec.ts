@@ -1,4 +1,8 @@
-import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
+import {
+  ComponentFixture,
+  TestBed,
+  waitForAsync,
+} from '@angular/core/testing';
 import { IonicModule, NavController } from '@ionic/angular';
 
 import { ScannerPage } from './scanner.page';
@@ -7,6 +11,8 @@ import { BarcodeService } from '../../services/barcode/barcode.service';
 describe('ScannerPage', () => {
   let component: ScannerPage;
   let fixture: ComponentFixture<ScannerPage>;
+  let barcodeService: BarcodeService;
+  let navController: NavController;
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
@@ -17,6 +23,10 @@ describe('ScannerPage', () => {
 
     fixture = TestBed.createComponent(ScannerPage);
     component = fixture.componentInstance;
+
+    barcodeService = TestBed.inject(BarcodeService);
+    navController = TestBed.inject(NavController);
+
     fixture.detectChanges();
   }));
 
@@ -24,38 +34,57 @@ describe('ScannerPage', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should test ionViewWillEnter', async () => {
-    const barcodeService = fixture.debugElement.injector.get(BarcodeService);
-    const navController = fixture.debugElement.injector.get(NavController);
-    const spyCheckPremission = spyOn(
+  it('should scan and navigate with the scanned content', async () => {
+    const spyStartScan = spyOn(
       barcodeService,
-      'checkPermission'
-    ).and.returnValue(Promise.resolve());
+      'startScan'
+    ).and.resolveTo({
+      hasContent: true,
+      content: 'https://example.com/study',
+    });
 
-    const spyNavigationRoot = spyOn(
+    const spyNavigateRoot = spyOn(
       navController,
       'navigateRoot'
-    ).and.returnValue(Promise.resolve(true));
-
-    const spyStartScan = spyOn(barcodeService, 'startScan').and.returnValue(
-      Promise.resolve(null)
-    );
+    ).and.resolveTo(true);
 
     await component.ionViewWillEnter();
 
-    expect(spyCheckPremission).toHaveBeenCalledTimes(1);
     expect(spyStartScan).toHaveBeenCalledTimes(1);
-    expect(spyNavigationRoot).toHaveBeenCalledTimes(1);
+    expect(spyNavigateRoot).toHaveBeenCalledWith(
+      '/',
+      jasmine.objectContaining({
+        state: {
+          qrURL: 'https://example.com/study',
+        },
+      })
+    );
   });
 
-  it('should test ionViewWillLeave', async () => {
-    const barcodeService = fixture.debugElement.injector.get(BarcodeService);
+  it('should navigate home when no content was scanned', async () => {
+    spyOn(barcodeService, 'startScan').and.resolveTo({
+      hasContent: false,
+      content: '',
+    });
 
-    const spystopScan = spyOn(barcodeService, 'stopScan').and.returnValue(
-      Promise.resolve()
-    );
+    const spyNavigateRoot = spyOn(
+      navController,
+      'navigateRoot'
+    ).and.resolveTo(true);
+
+    await component.ionViewWillEnter();
+
+    expect(spyNavigateRoot).toHaveBeenCalledWith('/');
+  });
+
+  it('should stop scanning when leaving the page', async () => {
+    const spyStopScan = spyOn(
+      barcodeService,
+      'stopScan'
+    ).and.resolveTo();
 
     await component.ionViewWillLeave();
-    expect(spystopScan).toHaveBeenCalledTimes(1);
+
+    expect(spyStopScan).toHaveBeenCalledTimes(1);
   });
 });

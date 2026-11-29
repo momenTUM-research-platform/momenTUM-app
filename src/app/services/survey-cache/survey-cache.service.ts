@@ -2,7 +2,8 @@ import { Injectable } from '@angular/core';
 import { LoadingService } from '../loading/loading-service.service';
 import { StorageService } from '../storage/storage.service';
 import { Study } from 'src/app/interfaces/study';
-import { FileDownload } from 'capacitor-plugin-filedownload';
+import { FileTransfer } from '@capacitor/file-transfer';
+import { Directory, Filesystem } from '@capacitor/filesystem';
 
 @Injectable({
   providedIn: 'root',
@@ -28,23 +29,28 @@ export class SurveyCacheService {
    * @param url Remote URL to a media file
    */
   async downloadFile(url: string): Promise<string> {
-    try {
-      // Get the fileName from the URL
-      const urlSplit = url.split('/');
-      const fileName = urlSplit[urlSplit.length - 1];
-
-      // Download the file and get its local URL
-      const file = await FileDownload.download({
-        url: url,
-        fileName: fileName,
-      });
-
-      console.log('Downloaded file: ' + file);
-      // Return the local URL of the downloaded file
-      return file.path;
-    } catch (error) {
-      throw error;
-    }
+    const urlWithoutQuery = url.split('?')[0];
+    const rawFileName = urlWithoutQuery.split('/').pop() || `media-${Date.now()}`;
+  
+    // Prevent URL-encoded or unsafe path characters from becoming part of the filename.
+    const fileName = decodeURIComponent(rawFileName).replace(
+      /[^a-zA-Z0-9._-]/g,
+      '_'
+    );
+  
+    const fileInfo = await Filesystem.getUri({
+      directory: Directory.Cache,
+      path: fileName,
+    });
+  
+    const result = await FileTransfer.downloadFile({
+      url,
+      path: fileInfo.uri,
+    });
+  
+    console.log('Downloaded file: ' + result.path);
+  
+    return result.path;
   }
 
   /**

@@ -28,30 +28,31 @@ export class PhotoService {
     }
   }
 
-  async takePhoto() {
+  async takePhoto(): Promise<Photo | null> {
     try {
       const photo: Photo = await Camera.getPhoto({
         resultType: CameraResultType.Base64,
         source: CameraSource.Camera,
-        quality: 90,
+        quality: 60,
+        width: 1280,
+        correctOrientation: true,
       });
-
-      return  photo;
+  
+      if (photo.base64String) {
+        const estimatedBytes =
+          Math.ceil(photo.base64String.length * 3 / 4);
+  
+        console.log(
+          '[PhotoService] Captured photo size:',
+          Math.round(estimatedBytes / 1024),
+          'KB'
+        );
+      }
+  
+      return photo;
     } catch (error) {
       console.error('Error taking photo:', error);
       return null;
     }
   }
-
-  async savePhotoFile(photo: Photo) {
-    const fileName = new Date().getTime() + '.jpeg';
-    const savedFile = await Filesystem.writeFile({
-      path: fileName,
-      data: photo.base64String,
-      directory: Directory.Data,
-    });
-    return savedFile;
-  }
-
-
 }

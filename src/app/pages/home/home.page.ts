@@ -17,6 +17,7 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { Response, Task } from 'src/app/interfaces/types';
 import { Study } from 'src/app/interfaces/study';
+import { EventTrackingService } from '../../services/event-tracking/event-tracking.service';
 
 
 @Component({
@@ -45,12 +46,13 @@ export class HomePage implements OnInit {
     private notificationsService: NotificationsService,
     private loadingService: LoadingService,
     private storageService: StorageService,
+    private eventTrackingService: EventTrackingService,
     private translate: TranslateService,
     private alertController: AlertController,
     private navController: NavController,
     private router: Router,
     private route: ActivatedRoute,
-    private ngZone: NgZone                
+    private ngZone: NgZone              
   ) {}
 
   ngOnInit(): void {
@@ -76,6 +78,14 @@ export class HomePage implements OnInit {
       if (raw) {
         this.enrolInStudy(raw);
       }
+    });
+
+    this.studyTasksService.onTasksChanged$.subscribe(() => {
+      console.log(
+        '[HomePage] task state changed → reloading tasks',
+      );
+    
+      void this.initialize();
     });
   }
 
@@ -138,13 +148,30 @@ export class HomePage implements OnInit {
 
     if (this.enrolled) {
       try {
-        await this.surveyDataService.uploadPendingData('response');
+        await this.surveyDataService.uploadPendingData(
+          'response',
+        );
       } catch (error) {
-        console.warn('[HomePage] Pending response retry failed', error);
+        console.warn(
+          '[HomePage] Pending response retry failed',
+          error,
+        );
+      }
+    
+      try {
+        await this.eventTrackingService.uploadPendingEvents();
+      } catch (error) {
+        console.warn(
+          '[HomePage] Pending event retry failed',
+          error,
+        );
       }
     }
 
-    await this.notificationsService.setNext30Notifications();
+    // await this.notificationsService.setNext30Notifications(
+    //   false,
+    //   'home_enter',
+    // );
 
     if (Capacitor.getPlatform() !== 'web') {
       try {
@@ -159,29 +186,94 @@ export class HomePage implements OnInit {
   }
 
   /** Load theme, banner, and pending tasks */
-  private async initialize(): Promise<void> {
-    // Set theme icon
-    this.themeIconName = window.matchMedia('(prefers-color-scheme: dark)')
-      .matches
-      ? 'moon'
-      : 'sunny';
+  /**
+ * Loads the current study state and tasks displayed on the home page.
+ * Newly visible tasks are recorded once for diagnostic tracking.
+ */
+  private initializePromise: Promise<void> | null = null;
 
-    // Load saved study
-    const study = await this.storageService.getStudy();
+  private async initialize(): Promise<void> {
+    if (this.initializePromise) {
+      await this.initializePromise;
+      return;
+    }
+  
+    this.initializePromise = this.performInitialize();
+  
+    try {
+      await this.initializePromise;
+    } finally {
+      this.initializePromise = null;
+    }
+  }
+
+  private async performInitialize(): Promise<void> {
+    this.themeIconName =
+      window.matchMedia(
+        '(prefers-color-scheme: dark)',
+      ).matches
+        ? 'moon'
+        : 'sunny';
+  
+    const study =
+      await this.storageService.getStudy();
+  
     if (!study) {
       this.enrolled = false;
       this.showLogin = true;
       this.tasks = [];
       return;
     }
-
-    // Display banner & tasks
-    this.bannerURL    = study.properties.banner_url;
-    this.emptyMessage = study.properties.empty_msg;
-    this.enrolled     = true;
-    this.showLogin    = false;
-    this.tasks        = await this.studyTasksService.getToDos();
-    this.showEmpty    = this.tasks.length === 0;
+  
+    this.bannerURL =
+      study.properties.banner_url;
+    this.emptyMessage =
+      study.properties.empty_msg;
+    this.enrolled = true;
+    this.showLogin = false;
+  
+    this.tasks =
+      await this.studyTasksService.getToDos();
+  
+    this.showEmpty =
+      this.tasks.length === 0;
+  
+    for (const task of this.tasks) {
+      if (!task.task_id) {
+        continue;
+      }
+  
+      const firstVisible =
+        await this.storageService.markTaskVisible(
+          task.task_id,
+        );
+  
+      if (!firstVisible) {
+        continue;
+      }
+  
+      console.log(
+        '[Tracking] module visible',
+        task.task_id,
+        task.uuid,
+      );
+  
+      void this.eventTrackingService.track(
+        'module_visible',
+        {
+          task_id: task.task_id,
+          module_id: task.uuid,
+          metadata: {
+            module_name:
+              task.name ?? null,
+            task_type:
+              task.type ?? null,
+            scheduled_at:
+              task.time ?? null,
+          },
+        },
+      );
+    }
   }
 
   /** Toggle dark/light mode */
@@ -236,6 +328,9 @@ export class HomePage implements OnInit {
       const study: Study = await this.surveyDataService.downloadStudy(url);
       await this.storageService.saveStudy(study);
       await this.storageService.setEnrolmentDate(new Date());
+      await this.storageService.clearScheduledNotificationIds();
+
+      await this.eventTrackingService.track('enrolled');
 
       if (study.properties.cache) {
         this.loadingService.isCaching = true;
@@ -244,7 +339,10 @@ export class HomePage implements OnInit {
       }
 
       await this.studyTasksService.generateStudyTasks();
-      await this.notificationsService.setNext30Notifications(true);
+      await this.notificationsService.setNext30Notifications(
+        true,
+        'enrollment',
+      );
       await this.initialize();
     } catch (error: any) {
       const isURLproblem  = error.message !== 'InvalidStudyError';

@@ -7,6 +7,7 @@ import { StorageService } from '../../services/storage/storage.service';
 import { NavController, ViewWillLeave } from '@ionic/angular';
 import { PvtResponse, Response, Task } from 'src/app/interfaces/types';
 import { Pvt, Study } from 'src/app/interfaces/study';
+import { EventTrackingService } from '../../services/event-tracking/event-tracking.service';
 
 @Component({
   selector: 'app-pvt',
@@ -49,16 +50,43 @@ export class PvtPage implements OnInit, ViewWillLeave {
     private navController: NavController,
     private route: ActivatedRoute,
     private studyTasksService: StudyTasksService,
-    private storageService: StorageService
+    private storageService: StorageService,
+    private eventTracking: EventTrackingService,
   ) {}
 
   /**
    * Angular lifecycle hook method.
    * Read https://angular.io/guide/lifecycle-hooks.
    * */
-  async ngOnInit() {
+  async ngOnInit(): Promise<void> {
     await this.setStudyParameters();
-    this.runInstructionTimer();
+  
+    const task =
+      await this.storageService.getTaskByID(
+        this.taskID,
+      );
+  
+    const openedAt = Date.now();
+  
+    await this.storageService.setModuleOpenedAt(
+      this.taskID,
+      openedAt,
+    );
+  
+    void this.eventTracking.track(
+      'module_opened',
+      {
+        task_id: this.taskID,
+        module_id: task.uuid,
+        metadata: {
+          module_name: task.name,
+          task_type: task.type,
+          scheduled_at: task.time,
+        },
+      },
+    );
+  
+    void this.runInstructionTimer();
   }
 
   ionViewWillLeave() {
@@ -246,19 +274,26 @@ export class PvtPage implements OnInit, ViewWillLeave {
    * Logs the pvt submit to the server.
    * Navigates back home.
    * */
-  public async submit() {
+  public async submit(): Promise<void> {
     const responseTime = moment().format();
     const responseTimeInMs = moment().valueOf();
-
-    const task: Task = await this.storageService.getTaskByID(this.taskID);
+  
+    const task: Task =
+      await this.storageService.getTaskByID(
+        this.taskID,
+      );
+  
     task.completed = true;
     task.response_time = responseTime;
     task.response_time_ms = responseTimeInMs;
-    task.alert_time = moment(new Date(task.time).toISOString()).format();
+    task.alert_time = moment(
+      new Date(task.time).toISOString(),
+    ).format();
+  
     const pvtResponse: PvtResponse = {
       reaction_times: String(this.reactionTimes),
     };
-
+  
     const response: Response = {
       module_index: task.index,
       module_name: task.name,
@@ -267,9 +302,41 @@ export class PvtPage implements OnInit, ViewWillLeave {
       alert_time: task.alert_time,
       data: pvtResponse,
     };
-
-    await this.dataService.sendResponse(response, 'pvt_response');
-    this.storageService.saveTask(task);
+  
+    await this.dataService.sendResponse(
+      response,
+      'pvt_response',
+    );
+  
+    await this.storageService.saveTask(task);
+  
+    const openedAt =
+      await this.storageService.getModuleOpenedAt(
+        this.taskID,
+      );
+  
+    const durationMs =
+      openedAt !== null
+        ? Math.max(0, Date.now() - openedAt)
+        : null;
+  
+    void this.eventTracking.track(
+      'module_submitted',
+      {
+        task_id: this.taskID,
+        module_id: task.uuid,
+        metadata: {
+          module_name: task.name,
+          task_type: task.type,
+          scheduled_at: task.time,
+          duration_ms: durationMs,
+        },
+      },
+    );
+  
+    await this.storageService.clearModuleOpenedAt(
+      this.taskID,
+    );
   }
 
   /**

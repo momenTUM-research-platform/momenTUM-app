@@ -39,16 +39,24 @@ export class AppComponent implements OnInit {
     // 1) Ensure permissions + channel exists
     await this.notificationsService.initialize();
     console.log('[NOTIF]', 'notificationsService.initialize() complete');
+
     // 2) Schedule up to 30 future alerts right now
     console.log('[App] About to setNext30Notifications');
-    await this.notificationsService.setNext30Notifications();
+    await this.notificationsService.setNext30Notifications(
+      false,
+      'app_start',
+    );
     console.log('[App] Done setNext30Notifications');
+
     // // 3) Handle taps on delivered notifications
     // this.notificationsService.addListenerOnClick();
 
     // 4) Re-schedule whenever the app resumes from background
     this.platform.resume.subscribe(async () => {
-      await this.notificationsService.setNext30Notifications();
+      await this.notificationsService.setNext30Notifications(
+        false,
+        'app_resume',
+      );
     });
 
     // Hide the splash screen last

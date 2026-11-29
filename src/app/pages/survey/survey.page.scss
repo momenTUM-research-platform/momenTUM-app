@@ -1,104 +1,5 @@
 @import "../../../global.scss";
 
-/* input required error */
-.showError:before {
-  content: " *";
-}
-.showError {
-  font-weight: bold;
-  color: #f44336 !important;
-}
-
-.videoPlayer {
-  width: 100%;
-}
-
-/* For the input */
-ion-input {
-  background-color: var(--ion-color-secondary-tint);
-  padding-left: 10px !important;
-  padding-right: 10px !important;
-  border-radius: 10px !important;
-}
-
-/* For the textarea input */
-ion-textarea {
-  background-color: var(--ion-color-secondary-tint);
-  padding-left: 10px !important;
-  padding-right: 10px !important;
-  border-radius: 10px !important;
-}
-
-/* For the textarea input */
-ion-select {
-  background-color: var(--ion-color-secondary-tint);
-  padding-left: 10px !important;
-  padding-right: 10px !important;
-  border-radius: 10px !important;
-}
-
-/* For the toolbar */
-.light-blue-toolbar {
-  height: fit-content;
-  --min-height: 37px;
-  --ion-item-background: var(--ion-color-tertiary);
-  --padding-start: 10px;
-  --inner-padding-start: 0px;
-  --border-radius: 10px !important;
-  --vertical-align: middle;
-  text-align: center;
-  color: var(--ion-color-tertiary-contrast);
-}
-
-/* For the card design */
-ion-card,
-.card-ios,
-.card-md {
-  padding-top: 10px;
-  margin: 25px !important;
-  border-radius: 10px;
-  box-shadow: rgba(var(--ion-color-primary-rgb), 0.2) 0px 5px 7px -1px;
-  font-weight: 400;
-  font-size: 18px;
-  text-align: left;
-}
-
-/* For Yes or No questions icon */
-ion-icon {
-  font-size: 30px;
-}
-
-/* For radio buttons to be curves and have specific colors when selected */
-.ion-radio-select-style {
-  width: 100%;
-  max-width: 100%;
-  background: var(--ion-color-tertiary-contrast);
-}
-
-.ion-row-items {
-  text-align: start !important;
-  width: 100%;
-}
-
-.radio-button-style {
-  border-radius: 16px;
-}
-
-.item-radio-checked {
-  background: var(--ion-color-tertiary-contrast);
-  color: var(--ion-color-tertiary-contrast);
-}
-
-/* This is specific to multiple choice questions,
-   they need transparent background for them to adapt
-   our design colors
-*/
-ion-list {
-  background-color: transparent !important;
-  border-color: transparent !important;
-}
-
-/* For file button alignment */
 .center {
   width: 60%;
   margin-left: auto;
@@ -106,175 +7,357 @@ ion-list {
   display: block !important;
 }
 
-/* For submit button */
-ion-button {
-  --border-radius: 15px;
-}
-ion-segment {
-  --background: transparent !important;
+ion-content {
+  --background: var(--app-page-bg);
 }
 
-/* For Yes or No questions button designs */
-ion-segment-button {
-  --indicator-box-shadow: transparent !important;
-  border-radius: 15px !important;
-  padding: 0px;
+.showError::before {
+  content: " *";
+}
+
+.showError {
+  font-weight: 600;
+  color: var(--app-danger) !important;
+}
+
+ion-header ion-toolbar {
+  --background: var(--app-surface);
+  --border-color: transparent;
+  --min-height: 58px;
+
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.06);
+}
+
+.light-blue-toolbar {
+  height: auto;
+
+  --min-height: 40px;
+  --ion-item-background: transparent;
+  --padding-start: 8px;
+  --inner-padding-start: 0;
+  --inner-padding-end: 0;
+
+  color: var(--app-text-primary);
+
+  text-align: center;
+}
+
+.light-blue-toolbar .text {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--app-text-primary);
+}
+
+ion-item[slot="end"].light-blue-toolbar {
+  --padding-start: 8px;
+  --padding-end: 12px;
+  --inner-padding-start: 0;
+  --inner-padding-end: 0;
+
+  margin-right: 6px;
+}
+
+.back-button {
+  --border-radius: 12px;
+  --padding-start: 8px;
+  --padding-end: 8px;
+
+  min-width: 40px;
+  height: 40px;
+}
+
+ion-progress-bar {
+  height: 3px;
+}
+
+ion-card,
+.card-ios,
+.card-md {
+  margin: 16px 16px 20px !important;
+  padding: 0;
+
+  border-radius: var(--app-card-radius);
+
+  border: 1px solid var(--app-border-soft);
+
+  box-shadow: var(--app-shadow);
+
+  background: var(--app-surface);
+
+  font-weight: 400;
+  font-size: 17px;
+  text-align: left;
+}
+
+ion-card-header {
+  padding: 20px 20px 10px;
+}
+
+ion-card-header ion-label {
+  display: block;
+
+  color: var(--app-text-primary);
+
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+ion-card-content {
+  padding: 10px 20px 20px;
+}
+
+ion-input,
+ion-textarea,
+ion-select {
+  --background: var(--app-surface-muted);
+
+  background: var(--app-surface-muted);
+
+  border: 1px solid var(--app-border-soft);
+  border-radius: var(--app-control-radius) !important;
+
+  padding-left: 14px !important;
+  padding-right: 14px !important;
+
+  color: var(--app-text-primary);
+}
+
+ion-input {
+  min-height: 50px;
+}
+
+ion-textarea {
+  min-height: 96px;
+}
+
+ion-input.ion-focused,
+ion-textarea.ion-focused,
+ion-select.ion-focused {
+  border-color: var(--app-selected-border);
+
+  box-shadow: 0 0 0 3px rgba(var(--ion-color-primary-rgb), 0.1);
+}
+
+ion-list,
+ion-list.multi-list {
+  background: transparent !important;
+  border-color: transparent !important;
+
+  padding: 0;
+}
+
+ion-item.multi-option {
+  --background: var(--app-surface);
+  --border-radius: var(--app-control-radius);
+
+  --padding-start: 12px;
+  --inner-padding-start: 6px;
+  --inner-padding-end: 14px;
+
+  --border-width: 0;
+
+  margin: 8px 0;
+
+  border: 1px solid var(--app-border-soft);
+  border-radius: var(--app-control-radius);
+
+  min-height: 56px;
+
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    box-shadow 120ms ease,
+    transform 120ms ease;
+}
+
+ion-item.multi-option:nth-child(even) {
+  --background: var(--app-surface);
+}
+
+ion-item.multi-option.option-selected {
+  --background: var(--app-selected-bg);
+
+  border-color: var(--app-selected-border);
+
+  box-shadow:
+    0 0 0 1px var(--app-selected-border),
+    0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+ion-item.multi-option:active {
+  transform: scale(0.995);
+}
+
+ion-item.multi-option .ion-text-wrap {
+  white-space: normal !important;
+
+  color: var(--app-text-primary);
+
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+ion-radio,
+ion-checkbox {
+  --size: 20px;
+
   margin-right: 10px;
-  margin-left: 10px;
-  --background: var(--ion-color-secondary-tint);
-  --color: var(--ion-color-tertiary-contrast);
-  --background-checked: linear-gradient(
-    to right,
-    var(--ion-color-tertiary-shade),
-    var(--ion-color-tertiary-shade)
-  ) !important;
-  --color-checked: var(--ion-color-secondary-tint);
-  --indicator-color: transparent !important;
-  --indicator-color-checked: transparent !important;
-}
-.photo-button {
-  --indicator-box-shadow: transparent !important;
-  border-radius: 15px !important;
-  padding: 0px;
-  margin-right: 10px;
-  margin-left: 10px;
-  --background: var(--ion-color-secondary-tint);
-  --color: var(--ion-color-tertiary-contrast);
-  --background-checked: linear-gradient(
-    to right,
-    var(--ion-color-tertiary-shade),
-    var(--ion-color-tertiary-shade)
-  ) !important;
-  --color-checked: var(--ion-color-secondary-tint);
-  --indicator-color: transparent !important;
-  --indicator-color-checked: transparent !important;
-}
-/* For datetime */
-ion-datetime {
-  --background: var(--ion-color-light-contrast);
-  --background-rgb: var(--ion-color-light-rgb);
-  --color: var(--ion-color-primary);
-  border-radius: 15px;
-  box-shadow: rgba(var(--ion-color-primary), 0.3) 0px 5px 7px -1px;
 }
 
-/* For the range element */
-ion-range {
-  font-size: small;
-}
-
-
-/* EMA option block embedded inside ion-label [innerHTML] */
 ion-item .ion-text-wrap .ema-opt {
   display: block;
-  padding: 10px 12px;
-  background: var(--ion-color-tertiary-contrast);
-  border-radius: 12px;
+
+  padding: 10px 4px;
+
+  background: transparent;
+
+  border-radius: 0;
 }
 
 ion-item .ion-text-wrap .ema-opt .title {
+  display: block;
+
+  margin: 0 0 5px;
+
+  color: var(--app-text-primary);
+
   font-weight: 600;
-  margin: 0 0 6px 0;
-  line-height: 1.25;
+  line-height: 1.3;
 }
 
 ion-item .ion-text-wrap .ema-opt .cols {
-  margin: 0;
-  padding-left: 1.25rem; /* bullet indent */
-  list-style: disc;
+  margin: 6px 0 0;
+  padding-left: 0;
+
+  list-style: disc inside;
+
+  color: var(--app-text-secondary);
 }
 
 ion-item .ion-text-wrap .ema-opt .cols li {
-  margin: 2px 0;
-  line-height: 1.25;
+  margin: 3px 0;
+
+  line-height: 1.4;
+
   word-break: normal;
   hyphens: auto;
 }
 
-/* Only on wider screens do two columns make sense */
 @media (min-width: 480px) {
   ion-item .ion-text-wrap .ema-opt .cols {
     column-count: 2;
-    column-gap: 16px;
+    column-gap: 20px;
   }
 }
 
-/* Tighten left spacing for multi-choice items with radio/checkbox */
-ion-item.radio-button-style {
-  --padding-start: 6px;        /* outer padding on the left */
-  --inner-padding-start: 8px;  /* content padding on the left */
-  align-items: flex-start;     /* keep the control aligned with the block */
+ion-segment {
+  --background: transparent !important;
+
+  gap: 10px;
 }
 
-ion-item.radio-button-style ion-radio,
-ion-item ion-checkbox {
-  --size: 18px;                
-  margin-right: 8px;        
+ion-segment-button {
+  --indicator-box-shadow: none !important;
+  --indicator-color: transparent !important;
+
+  --background: var(--app-surface-muted);
+  --background-checked: var(--app-selected-bg);
+
+  --color: var(--app-text-primary);
+  --color-checked: var(--app-selected-border);
+
+  border: 1px solid var(--app-border-soft);
+
+  border-radius: var(--app-control-radius) !important;
+
+  min-height: 50px;
+
+  margin: 0;
+
+  font-weight: 600;
 }
 
-ion-item .ion-text-wrap .ema-opt .cols {
-  list-style: disc inside;     /* bullets inside; reduces left indent */
-  padding-left: 0;             /* remove extra padding */
-  margin-left: 0;
+ion-segment-button.segment-button-checked {
+  border-color: var(--app-selected-border);
+
+  box-shadow: 0 0 0 1px var(--app-selected-border);
 }
 
-/* === Multi-choice === */
+ion-datetime {
+  --background: var(--app-surface);
+  --color: var(--app-text-primary);
 
-ion-list.multi-list {
-  background-color: transparent !important;
-  border-color: transparent !important;
+  border: 1px solid var(--app-border-soft);
+
+  border-radius: 16px;
+
+  box-shadow: none;
 }
 
-/* ---------- LIGHT THEME (default) ---------- */
+ion-range {
+  font-size: 14px;
 
-ion-item.multi-option {
-  --background: #ffffff;            
-  --border-radius: 12px;
-  --inner-padding-start: 12px;
-  --inner-padding-end: 12px;
-  --border-width: 1px;
-  --border-style: solid;
-  --border-color: #e0e0e0;
-  margin: 6px 0;
+  padding-top: 12px;
+  padding-bottom: 12px;
 }
 
-ion-item.multi-option:nth-child(even) {
-  --background: #f7f7f7;
+.photo-button {
+  --border-radius: var(--app-control-radius);
+
+  min-height: 46px;
+
+  margin: 0 8px 8px 0;
 }
 
-ion-item.multi-option.option-selected {
-  --background: #e3f2fd;          
-  --border-color: #1976d2;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+.photo-container img {
+  display: block;
+
+  width: 100%;
+  max-height: 420px;
+
+  margin-top: 12px;
+
+  border-radius: var(--app-control-radius);
+
+  object-fit: contain;
 }
 
-/* ---------- DARK THEME ---------- */
+.videoPlayer,
+video,
+audio,
+ion-img {
+  width: 100%;
 
-:host-context(.dark) ion-item.multi-option {
-  --background: #2c2c2c;
-  --border-radius: 12px;
-  --inner-padding-start: 12px;
-  --inner-padding-end: 12px;
-  --border-width: 1px;
-  --border-style: solid;
-  --border-color: #3a3a3a;
-  margin: 6px 0;
+  border-radius: 12px;
+
+  overflow: hidden;
 }
 
-:host-context(.dark) ion-item.multi-option:nth-child(even) {
-  --background: #333333;
+ion-button {
+  --border-radius: var(--app-control-radius);
+
+  font-weight: 600;
+
+  text-transform: none;
 }
 
-:host-context(.dark) ion-item.multi-option.option-selected {
-  --background: #283593;             
-  --border-color: #bbdefb;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+.bottom-button-container {
+  margin: 8px 16px 0;
+
+  padding-bottom:
+    calc(
+      18px +
+      env(safe-area-inset-bottom)
+    );
 }
 
-/* ---------- Shared text styling ---------- */
+.submit-next-button {
+  width: 100%;
+  min-height: 52px;
 
-ion-item.multi-option .ion-text-wrap {
-  white-space: normal !important;
+  --border-radius: var(--app-control-radius);
+
   font-size: 16px;
-  line-height: 1.4;
+  font-weight: 600;
 }

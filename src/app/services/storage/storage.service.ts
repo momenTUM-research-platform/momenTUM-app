@@ -1,19 +1,22 @@
 import { Injectable } from '@angular/core';
 import { Storage } from '@ionic/storage-angular';
+
 import { Module, Study } from 'src/app/interfaces/study';
-import { Log, Response, Task } from 'src/app/interfaces/types';
+import {
+  Log,
+  Response,
+  Task,
+} from 'src/app/interfaces/types';
+import { TrackingEvent } from 'src/app/interfaces/tracking-event';
+
 import { UuidService } from '../uuid/uuid.service';
 
-/**
- * This service was implemented using ionic/storage-angular.
- * Please read the documentation of [ionic/storage-angular](https://github.com/ionic-team/ionic-storage)
- * for further information.
- */
 @Injectable({
   providedIn: 'root',
 })
 export class StorageService {
   private nStorage: Storage;
+
   readonly keys = {
     study: 'current-study',
     tasks: 'study-tasks',
@@ -24,279 +27,722 @@ export class StorageService {
     uuid_set: 'uuid-set',
     condition: 'condition',
     notifications_enabled: 'notifications_enabled',
+    tracking_events: 'tracking-events',
+    visible_tasks: 'visible-tasks',
+    module_opened_at: 'module-opened-at',
+    notification_state: 'notification-state',
+    notification_state_initialized:
+      'notification-state-initialized',
   };
 
-  constructor(private storage: Storage, private uuidService: UuidService) {
+  constructor(
+    private storage: Storage,
+    private uuidService: UuidService,
+  ) {
     this.init();
   }
 
   /**
-   * Initializes the storage.
+   * Initializes Ionic storage.
    */
-  async init() {
-    const storage = await this.storage.create();
-    this.nStorage = storage;
+  async init(): Promise<void> {
+    this.nStorage =
+      await this.storage.create();
   }
 
   /**
-   * Removes everything from the local storage.
+   * Removes all locally persisted application state.
    */
-  async clear() {
-    return await this.nStorage.clear();
+  async clear(): Promise<void> {
+    await this.nStorage.clear();
   }
 
   /**
-   * Gets all current keys which hold a value in the local storage.
-   * @returns A list of keys.
+   * Returns all currently persisted storage keys.
    */
-  async getKeys() {
+  async getKeys(): Promise<string[]> {
     return await this.nStorage.keys();
   }
 
   /**
-   * Saves the complete task list to the local storage.
-   * @param tasks The tasks to be stored.
+   * Saves the complete generated task list.
    */
-  async saveTasks(tasks: Task[]) {
-    const key = this.keys.tasks;
-    const value = JSON.stringify(tasks);
-    await this.nStorage.set(key, value);
+  async saveTasks(
+    tasks: Task[],
+  ): Promise<void> {
+    const value =
+      JSON.stringify(tasks);
+
+    await this.nStorage.set(
+      this.keys.tasks,
+      value,
+    );
   }
 
   /**
-   * Saves a task in the storage.
-   * If a task with the same task_id exists, it will be overwritten.
-   * @param taskID The task to be stored.
+   * Saves or updates a single generated task.
    */
-  async saveTask(task: Task) {
-    const tasks = await this.getTasks();
-    let index = 0;
-    for (const t of tasks) {
-      if (t.task_id === task.task_id) {
-        tasks[index] = task;
-        this.saveTasks(tasks);
-        return;
-      }
-      index++;
+  async saveTask(
+    task: Task,
+  ): Promise<void> {
+    const tasks =
+      (await this.getTasks()) ?? [];
+
+    const index =
+      tasks.findIndex(
+        (existingTask) =>
+          existingTask.task_id ===
+          task.task_id,
+      );
+
+    if (index >= 0) {
+      tasks[index] = task;
+    } else {
+      tasks.push(task);
     }
-    tasks.push(task);
-    this.saveTasks(tasks);
+
+    await this.saveTasks(tasks);
   }
 
   /**
-   * Saves a Response to the local storage.
-   * @param response The response to be saved.
-   * @returns A Promise that resolves when the response is stored.
+   * Saves a response locally for later upload.
    */
+  async saveResponse(
+    response: Response,
+  ): Promise<void> {
+    const storedResponses =
+      await this.nStorage.get(
+        this.keys.responses,
+      );
 
-  // async saveResponse(response: Response) {
-  //   const key = this.keys.responses;
-  //   const responses = await this.nStorage.get(key);
-  //   responses.push(response);
-  //   return await this.nStorage.set(key, responses);
-  // }
+    const responses: Response[] =
+      Array.isArray(storedResponses)
+        ? storedResponses
+        : [];
 
-  async saveResponse(response: Response): Promise<void> {
-
-    const key = this.keys.responses;
-    const storedResponses = await this.nStorage.get(key);
-    const responses: Response[] = Array.isArray(storedResponses)
-  
-      ? storedResponses
-  
-      : [];
-  
     responses.push(response);
-  
-    await this.nStorage.set(key, responses);
-  
+
+    await this.nStorage.set(
+      this.keys.responses,
+      responses,
+    );
   }
 
   /**
-   * Saves a Study object to the local storage.
-   * @param study The study to be stored.
-   * @returns A Promise that resolves when the study is stored
+   * Saves the active study and creates a new local participant UUID.
+   *
+   * This is used for normal enrollment.
    */
-  async saveStudy(study: Study) {
-    // save the study object as JSON string
-    let key = this.keys.study;
-    const value = JSON.stringify(study);
-    await this.nStorage.set(key, value);
+  async saveStudy(
+    study: Study,
+  ): Promise<void> {
+    await this.nStorage.set(
+      this.keys.study,
+      JSON.stringify(study),
+    );
 
-    // generate and save UUID for user
-    key = this.keys.uuid;
-    const uuid = this.uuidService.generateUUID('');
-    await this.nStorage.set(key, uuid);
+    const uuid =
+      this.uuidService.generateUUID('');
 
-    key = this.keys.uuid_set;
-    await this.nStorage.set(key, true);
+    await this.nStorage.set(
+      this.keys.uuid,
+      uuid,
+    );
+
+    await this.nStorage.set(
+      this.keys.uuid_set,
+      true,
+    );
   }
 
   /**
-   * Saves a Log object to the local storage.
-   * @param log The log to be stored.
-   * @returns A Promise that resolves when the log is stored.
+   * Saves a log entry locally.
    */
-  async saveLog(log: Log) {
-    const key = this.keys.logs;
-    const logs = await this.nStorage.get(key);
+  async saveLog(
+    log: Log,
+  ): Promise<void> {
+    const storedLogs =
+      await this.nStorage.get(
+        this.keys.logs,
+      );
+
+    const logs: Log[] =
+      Array.isArray(storedLogs)
+        ? storedLogs
+        : [];
+
     logs.push(log);
-    return await this.nStorage.set(key, logs);
+
+    await this.nStorage.set(
+      this.keys.logs,
+      logs,
+    );
   }
 
   /**
-   * Saves the participants condition to the local storage.
-   * @param condition The condition to be stored
+   * Persists the participant's randomized study condition.
    */
-  async saveCondition(condition: string) {
-    const key = this.keys.condition;
-    this.nStorage.set(key, condition);
+  async saveCondition(
+    condition: string,
+  ): Promise<void> {
+    await this.nStorage.set(
+      this.keys.condition,
+      condition,
+    );
   }
 
   /**
+   * Stores the enrollment anchor used for relative schedules.
    *
-   * @param date The date of enrolment
+   * Normal enrollment passes `new Date()`.
+   * Recovery can pass the historical study start date.
    */
-  async setEnrolmentDate(date: Date) {
-    const key = this.keys.enrolment_date;
-    await this.nStorage.set(key, new Date());
+  async setEnrolmentDate(
+    date: Date,
+  ): Promise<void> {
+    await this.nStorage.set(
+      this.keys.enrolment_date,
+      date,
+    );
   }
 
   /**
+   * Replaces the locally stored participant UUID.
    *
-   * @param value The value to which the notifications-enabled flag should be set to.
+   * Used during study recovery to restore the original server-side identity.
    */
-  async setNotificationsEnabled(value: boolean) {
-    const key = this.keys.notifications_enabled;
-    await this.nStorage.set(key, value);
+  async setUuid(
+    uuid: string,
+  ): Promise<void> {
+    await this.nStorage.set(
+      this.keys.uuid,
+      uuid,
+    );
+
+    await this.nStorage.set(
+      this.keys.uuid_set,
+      true,
+    );
   }
 
   /**
-   * Retrieves the currently enrolled in study object from the storage.
-   * @returns The study in which the participant is currently enrolled in.
-   * If there is none, it returns null.
+   * Enables or disables notifications.
    */
-  async getStudy(): Promise<Study> {
-    const key = this.keys.study;
-    const str = await this.nStorage.get(key);
-    if (str === null) return null;
-    const study = JSON.parse(str);
-    return study as Study;
+  async setNotificationsEnabled(
+    value: boolean,
+  ): Promise<void> {
+    await this.nStorage.set(
+      this.keys.notifications_enabled,
+      value,
+    );
   }
 
   /**
-   *
-   * @returns The enrolment date as Date object
+   * Returns the currently enrolled study.
    */
-  async getEnrolmentDate(): Promise<Date> {
-    const key = this.keys.enrolment_date;
-    const enrolment_date = await this.nStorage.get(key);
-    return enrolment_date as Date;
-  }
+  async getStudy():
+    Promise<Study | null> {
+    const stored =
+      await this.nStorage.get(
+        this.keys.study,
+      );
 
-  /**
-   * Retrieves all tasks from the storage.
-   * @returns An array containing all tasks.
-   * If there is none, it returns null.
-   */
-  async getTasks(): Promise<Task[]> {
-    const key = this.keys.tasks;
-    const str = await this.nStorage.get(key);
-    if (str === null) return null;
-    const tasks = JSON.parse(str);
-    return tasks as Task[];
-  }
-
-  /**
-   * Retrieves the UUID that has been given to the participant from the storage.
-   * @returns A string containing the UUID.
-   * If there is none, it returns null.
-   */
-  async getUuid(): Promise<string> {
-    const key = this.keys.uuid;
-    const uuid = await this.nStorage.get(key);
-    return uuid;
-  }
-
-  /**
-   * Gets a task by its task_id from the local storage.
-   * @returns The task object if found, else null.
-   */
-  async getTaskByID(task_id: string): Promise<Task> {
-    const key = this.keys.tasks;
-    const str = await this.nStorage.get(key);
-    if (str === null) return null;
-    const tasks = JSON.parse(str);
-    for (const task of tasks) {
-      if (task.task_id === task_id) return task as Task;
+    if (stored === null) {
+      return null;
     }
-    throw new Error('TaskNotFoundError');
+
+    return JSON.parse(
+      stored,
+    ) as Study;
   }
 
   /**
-   * Gets the module params for the module with the matching ID from the study in the local storage.
-   * @returns The params object if found, else null.
+   * Returns the stored enrollment date.
    */
-  async getModuleByID(ID: string): Promise<Module> {
-    const key = this.keys.study;
-    const str = await this.nStorage.get(key);
-    if (str === null) return null;
-    const study = JSON.parse(str) as Study;
-    for (const module of study.modules) {
-      if (module.id === ID) return module as Module;
+  async getEnrolmentDate():
+    Promise<Date | null> {
+    const value =
+      await this.nStorage.get(
+        this.keys.enrolment_date,
+      );
+
+    return value ?? null;
+  }
+
+  /**
+   * Returns all generated tasks.
+   */
+  async getTasks():
+    Promise<Task[] | null> {
+    const stored =
+      await this.nStorage.get(
+        this.keys.tasks,
+      );
+
+    if (stored === null) {
+      return null;
     }
-    throw new Error('ModuleNotFoundError');
+
+    return JSON.parse(
+      stored,
+    ) as Task[];
   }
 
   /**
-   * @returns A boolean value indicating whether the notifications have are enabled or not.
+   * Returns the current participant UUID.
    */
-  async notificationsEnabled(): Promise<boolean> {
-    const key = this.keys.notifications_enabled;
-    const stored = await this.nStorage.get(key);
-    // If never set, default to true
-    return stored == null ? true : stored;
+  async getUuid():
+    Promise<string | null> {
+    return await this.nStorage.get(
+      this.keys.uuid,
+    );
   }
 
   /**
+   * Returns one generated task by task ID.
+   */
+  async getTaskByID(
+    taskId: string,
+  ): Promise<Task | null> {
+    const tasks =
+      await this.getTasks();
+
+    if (!tasks) {
+      return null;
+    }
+
+    const task =
+      tasks.find(
+        (item) =>
+          item.task_id === taskId,
+      );
+
+    if (!task) {
+      throw new Error(
+        'TaskNotFoundError',
+      );
+    }
+
+    return task;
+  }
+
+  /**
+   * Returns a module definition by module ID.
+   */
+  async getModuleByID(
+    id: string,
+  ): Promise<Module | null> {
+    const study =
+      await this.getStudy();
+
+    if (!study) {
+      return null;
+    }
+
+    const module =
+      study.modules.find(
+        (item) =>
+          item.id === id,
+      );
+
+    if (!module) {
+      throw new Error(
+        'ModuleNotFoundError',
+      );
+    }
+
+    return module;
+  }
+
+  /**
+   * Returns whether notifications are enabled.
    *
-   * @returns An array containing all the pending responses.
+   * Defaults to true when no value has been persisted yet.
    */
-  // async getPendingResponses() {
-  //   const key = this.keys.responses;
-  //   const responses: Response[] = await this.nStorage.get(key);
-  //   return responses;
-  // }
+  async notificationsEnabled():
+    Promise<boolean> {
+    const stored =
+      await this.nStorage.get(
+        this.keys.notifications_enabled,
+      );
 
-  async getPendingResponses(): Promise<Response[]> {
-    const key = this.keys.responses;
-    const responses = await this.nStorage.get(key);
-    return Array.isArray(responses) ? responses : [];
-  }
-
-  async setPendingResponses(responses: Response[]): Promise<void> {
-    const key = this.keys.responses;
-    await this.nStorage.set(key, responses);
+    return stored == null
+      ? true
+      : stored;
   }
 
   /**
-   *
-   * @returns An array containing all the pending logs.
+   * Returns responses waiting for upload.
    */
-  async getPendingLogs() {
-    const key = this.keys.logs;
-    const logs: Log[] = await this.nStorage.get(key);
-    return logs;
+  async getPendingResponses():
+    Promise<Response[]> {
+    const responses =
+      await this.nStorage.get(
+        this.keys.responses,
+      );
+
+    return Array.isArray(responses)
+      ? responses
+      : [];
   }
 
   /**
-   * Retrieves the parameters of a specific module through a given task id.
-   * @param taskID
+   * Replaces the locally queued pending responses.
    */
-  async getModuleParamsByTaskId(taskID: string) {
-    const task: Task = await this.getTaskByID(taskID);
-    const moduleID = task.uuid;
-    const module: Module = await this.getModuleByID(moduleID);
+  async setPendingResponses(
+    responses: Response[],
+  ): Promise<void> {
+    await this.nStorage.set(
+      this.keys.responses,
+      responses,
+    );
+  }
+
+  /**
+   * Returns locally queued pending logs.
+   */
+  async getPendingLogs():
+    Promise<Log[]> {
+    const logs =
+      await this.nStorage.get(
+        this.keys.logs,
+      );
+
+    return Array.isArray(logs)
+      ? logs
+      : [];
+  }
+
+  /**
+   * Saves an event-tracking record locally.
+   */
+  async saveTrackingEvent(
+    event: TrackingEvent,
+  ): Promise<void> {
+    const storedEvents =
+      await this.nStorage.get(
+        this.keys.tracking_events,
+      );
+
+    const events: TrackingEvent[] =
+      Array.isArray(storedEvents)
+        ? storedEvents
+        : [];
+
+    events.push(event);
+
+    await this.nStorage.set(
+      this.keys.tracking_events,
+      events,
+    );
+  }
+
+  /**
+   * Returns tracking events waiting for upload.
+   */
+  async getPendingTrackingEvents():
+    Promise<TrackingEvent[]> {
+    const events =
+      await this.nStorage.get(
+        this.keys.tracking_events,
+      );
+
+    return Array.isArray(events)
+      ? events
+      : [];
+  }
+
+  /**
+   * Replaces locally queued tracking events.
+   */
+  async setPendingTrackingEvents(
+    events: TrackingEvent[],
+  ): Promise<void> {
+    await this.nStorage.set(
+      this.keys.tracking_events,
+      events,
+    );
+  }
+
+  /**
+   * Returns module parameters for a generated task.
+   */
+  async getModuleParamsByTaskId(
+    taskId: string,
+  ) {
+    const task =
+      await this.getTaskByID(
+        taskId,
+      );
+
+    if (!task) {
+      throw new Error(
+        'TaskNotFoundError',
+      );
+    }
+
+    const module =
+      await this.getModuleByID(
+        task.uuid,
+      );
+
+    if (!module) {
+      throw new Error(
+        'ModuleNotFoundError',
+      );
+    }
+
     return module.params;
+  }
+
+  /**
+   * Marks a task as having become visible.
+   *
+   * Returns true only the first time that task is marked visible.
+   */
+  async markTaskVisible(
+    taskId: string,
+  ): Promise<boolean> {
+    const study =
+      await this.getStudy();
+
+    if (!study) {
+      return false;
+    }
+
+    const stored =
+      await this.nStorage.get(
+        this.keys.visible_tasks,
+      );
+
+    const visibleTasks: string[] =
+      Array.isArray(stored)
+        ? stored
+        : [];
+
+    const marker =
+      `${study.properties.study_id}:${taskId}`;
+
+    if (
+      visibleTasks.includes(
+        marker,
+      )
+    ) {
+      return false;
+    }
+
+    visibleTasks.push(marker);
+
+    await this.nStorage.set(
+      this.keys.visible_tasks,
+      visibleTasks,
+    );
+
+    return true;
+  }
+
+  /**
+   * Stores the time at which a generated task was opened.
+   */
+  async setModuleOpenedAt(
+    taskId: string,
+    timestampMs: number =
+      Date.now(),
+  ): Promise<void> {
+    const study =
+      await this.getStudy();
+
+    if (!study) {
+      return;
+    }
+
+    const stored =
+      await this.nStorage.get(
+        this.keys.module_opened_at,
+      );
+
+    const openedAt:
+      Record<string, number> =
+      stored &&
+      typeof stored === 'object'
+        ? stored
+        : {};
+
+    const marker =
+      `${study.properties.study_id}:${taskId}`;
+
+    openedAt[marker] =
+      timestampMs;
+
+    await this.nStorage.set(
+      this.keys.module_opened_at,
+      openedAt,
+    );
+  }
+
+  /**
+   * Returns the stored opening time for a generated task.
+   */
+  async getModuleOpenedAt(
+    taskId: string,
+  ): Promise<number | null> {
+    const study =
+      await this.getStudy();
+
+    if (!study) {
+      return null;
+    }
+
+    const stored =
+      await this.nStorage.get(
+        this.keys.module_opened_at,
+      );
+
+    if (
+      !stored ||
+      typeof stored !== 'object'
+    ) {
+      return null;
+    }
+
+    const marker =
+      `${study.properties.study_id}:${taskId}`;
+
+    const timestamp =
+      stored[marker];
+
+    return typeof timestamp ===
+      'number'
+      ? timestamp
+      : null;
+  }
+
+  /**
+   * Removes the stored task-opening timestamp after completion.
+   */
+  async clearModuleOpenedAt(
+    taskId: string,
+  ): Promise<void> {
+    const study =
+      await this.getStudy();
+
+    if (!study) {
+      return;
+    }
+
+    const stored =
+      await this.nStorage.get(
+        this.keys.module_opened_at,
+      );
+
+    if (
+      !stored ||
+      typeof stored !== 'object'
+    ) {
+      return;
+    }
+
+    const marker =
+      `${study.properties.study_id}:${taskId}`;
+
+    delete stored[marker];
+
+    await this.nStorage.set(
+      this.keys.module_opened_at,
+      stored,
+    );
+  }
+
+  /**
+   * Returns native notification IDs already registered for this study.
+   */
+  async getScheduledNotificationIds():
+    Promise<number[]> {
+    const stored =
+      await this.nStorage.get(
+        this.keys.notification_state,
+      );
+
+    return Array.isArray(stored)
+      ? stored.filter(
+          (value) =>
+            typeof value ===
+              'number' &&
+            Number.isInteger(
+              value,
+            ),
+        )
+      : [];
+  }
+
+  /**
+   * Records a native notification ID after successful scheduling.
+   */
+  async markNotificationScheduled(
+    notificationId: number,
+  ): Promise<void> {
+    const stored =
+      await this.getScheduledNotificationIds();
+
+    if (
+      stored.includes(
+        notificationId,
+      )
+    ) {
+      return;
+    }
+
+    stored.push(
+      notificationId,
+    );
+
+    await this.nStorage.set(
+      this.keys.notification_state,
+      stored,
+    );
+  }
+
+  /**
+   * Clears notification scheduling history.
+   *
+   * Used when the native queue is intentionally rebuilt, such as
+   * enrollment or explicit study recovery.
+   */
+  async clearScheduledNotificationIds():
+    Promise<void> {
+    await this.nStorage.remove(
+      this.keys.notification_state,
+    );
+
+    await this.nStorage.remove(
+      this.keys
+        .notification_state_initialized,
+    );
+  }
+
+  /**
+   * Returns whether notification-state migration has already run.
+   */
+  async isNotificationStateInitialized():
+    Promise<boolean> {
+    const value =
+      await this.nStorage.get(
+        this.keys
+          .notification_state_initialized,
+      );
+
+    return value === true;
+  }
+
+  /**
+   * Marks notification scheduling state as initialized.
+   */
+  async markNotificationStateInitialized():
+    Promise<void> {
+    await this.nStorage.set(
+      this.keys
+        .notification_state_initialized,
+      true,
+    );
   }
 }

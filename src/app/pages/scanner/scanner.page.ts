@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
-import { NavController } from '@ionic/angular';
 import { NavigationExtras } from '@angular/router';
+import { NavController } from '@ionic/angular';
 import { BarcodeService } from '../../services/barcode/barcode.service';
 
 @Component({
@@ -14,23 +14,29 @@ export class ScannerPage {
     private navController: NavController
   ) {}
 
-  async ionViewWillEnter() {
-    await this.barcodeService.checkPermission({ force: true });
-    document.querySelector('body').classList.add('scanner-active');
-    const result = await this.barcodeService.startScan();
+  async ionViewWillEnter(): Promise<void> {
+    try {
+      const result = await this.barcodeService.startScan();
 
-    const navigationExtras: NavigationExtras = {
-      state: {
-        qrURL: result?.content,
-      },
-    };
+      if (!result.hasContent) {
+        await this.navController.navigateRoot('/');
+        return;
+      }
 
+      const navigationExtras: NavigationExtras = {
+        state: {
+          qrURL: result.content,
+        },
+      };
 
-    this.navController.navigateRoot('/', navigationExtras);
+      await this.navController.navigateRoot('/', navigationExtras);
+    } catch (error) {
+      console.error('Barcode scanning failed:', error);
+      await this.navController.navigateRoot('/');
+    }
   }
 
-  async ionViewWillLeave() {
+  async ionViewWillLeave(): Promise<void> {
     await this.barcodeService.stopScan();
-    document.querySelector('body').classList.remove('scanner-active');
   }
 }

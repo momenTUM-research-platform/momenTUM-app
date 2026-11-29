@@ -6,12 +6,12 @@ const config: CapacitorConfig = {
   webDir: 'www',
   bundledWebRuntime: true,
 
-  version: '1.1.2',     
+  version: '1.1.3',     
   android: {
-    versionCode: 3       
+    versionCode: 4       
   },
   ios: {
-    buildNumber: '7'     
+    buildNumber: '8'     
   },
 
   plugins: {
